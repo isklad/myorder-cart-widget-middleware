@@ -34,11 +34,11 @@ final class ApiUrl
     }
 
     /**
-     * An absolute path of plain segments: `/api/sys/shop/1`.
+     * An absolute path of plain segments: `/api/sys/shop/1`. A comma is allowed for lists of ids: `/delivery-option/14,327,681/`.
      */
     private static function isUriAllowed(string $uri): bool
     {
-        if (1 !== preg_match('#^(/[A-Za-z0-9._~-]+)+/?$#D', $uri)) {
+        if (1 !== preg_match('#^(/[A-Za-z0-9._~,-]+)+/?$#D', $uri)) {
             return false;
         }
         foreach (explode('/', $uri) as $segment) {

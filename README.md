@@ -103,7 +103,7 @@ The endpoint is called by the widget with these GET parameters:
   and `/api/pub/` on `myorder`, `/egoncart/` on `egon`.
 - `query` - (optional) url encoded query string passed to the service.
 
-The `uri` must be a plain absolute path (segments of letters, digits and `. _ ~ -`). Any other `uri`, or a `query` with
+The `uri` must be a plain absolute path (segments of letters, digits and `. _ ~ , -`). Any other `uri`, or a `query` with
 a fragment or whitespace, is refused with `400`: the request carries the client JWT, so it must never leave the service.
 
 Requests to `myorder` and `egon` services must have a valid CSRF token in the `X-Isklad-CSRF-Token` header and are proxied with the client JWT.
