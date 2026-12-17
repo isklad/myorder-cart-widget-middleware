@@ -143,7 +143,13 @@ final class ApiClient
             $headers[] = 'Authorization: Bearer ' . $this->clientToken;
         }
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        // The access token must not follow a redirect to another host, nor go over another protocol.
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+        curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        // Without these curl waits up to 300 s to connect and has no limit on the whole request.
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 
         return $ch;
     }
@@ -157,7 +163,9 @@ final class ApiClient
         $response = curl_exec($ch);
 
         if (curl_errno($ch)) {
-            throw new ApiError(0, 'Request error:' . curl_error($ch));
+            $error = curl_error($ch);
+            curl_close($ch);
+            throw new ApiError(0, 'Request error:' . $error);
         }
         $responseStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);

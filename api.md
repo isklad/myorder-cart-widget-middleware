@@ -4,7 +4,8 @@ This is the list of isklad APIs used by [myorder-cart-widget](https://github.com
 
 The widget never calls isklad services directly. It calls the middleware endpoint (`middlewareUrl`, i.e. `iskladApi.php`) with:
 - `service` - which service to call: `myorder` (default), `egon` or `middleware`,
-- `uri` - path of the API on that service (the paths listed below),
+- `uri` - path of the API on that service (the paths listed below; the middleware forwards only `/api/sys/`, `/api/prv/`
+  and `/api/pub/` to `myorder` and `/egoncart/` to `egon`, anything else gets `400`),
 - `query` - (optional) url encoded query string.
 
 The middleware checks the CSRF token, attaches the client JWT (`Authorization: Bearer ...`) and forwards the request to the service.

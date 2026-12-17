@@ -99,8 +99,12 @@ Example: https://github.com/isklad/eshop-one/blob/main/public/iskladApi.php
 
 The endpoint is called by the widget with these GET parameters:
 - `service` - `myorder` (default), `egon` or `middleware`.
-- `uri` - path of the requested API on the given service.
+- `uri` - path of the requested API on the given service. Only the widget's APIs are reachable: `/api/sys/`, `/api/prv/`
+  and `/api/pub/` on `myorder`, `/egoncart/` on `egon`.
 - `query` - (optional) url encoded query string passed to the service.
+
+The `uri` must be a plain absolute path (segments of letters, digits and `. _ ~ -`). Any other `uri`, or a `query` with
+a fragment or whitespace, is refused with `400`: the request carries the client JWT, so it must never leave the service.
 
 Requests to `myorder` and `egon` services must have a valid CSRF token in the `X-Isklad-CSRF-Token` header and are proxied with the client JWT.
 The `middleware` service handles these `uri` values itself:

@@ -5,11 +5,19 @@ namespace Isklad\MyorderCartWidgetMiddleware;
 
 use Isklad\MyorderCartWidgetMiddleware\ApiClient\ApiClient;
 use Isklad\MyorderCartWidgetMiddleware\ApiClient\ApiError;
+use Isklad\MyorderCartWidgetMiddleware\ApiClient\ApiUrl;
 use Isklad\MyorderCartWidgetMiddleware\Jwt\JwtService;
 use Lcobucci\JWT\Token;
 
 final class IskladApp
 {
+    /**
+     * The only parts of the services the widget may reach through the middleware (with the e-shop's access token).
+     * See api.md for the list of the APIs.
+     */
+    private const MYORDER_ALLOWED_URI_PREFIXES = ['/api/sys/', '/api/prv/', '/api/pub/'];
+    private const EGON_ALLOWED_URI_PREFIXES = ['/egoncart/'];
+
     private IskladEnv $env;
     private ApiClient $apiClient;
     private DeviceIdentification $deviceIdentification;
@@ -46,10 +54,12 @@ final class IskladApp
                 return;
             case 'egon':
                 $domain = $this->env()->getEgonDomain();
+                $allowedUriPrefixes = self::EGON_ALLOWED_URI_PREFIXES;
                 break;
             case 'myorder':
             default:
                 $domain = $this->env()->getMyorderDomain();
+                $allowedUriPrefixes = self::MYORDER_ALLOWED_URI_PREFIXES;
                 break;
         }
         if (!$this->env()->isDisabledCsrfTokenVerification()
@@ -57,11 +67,22 @@ final class IskladApp
             http_response_code(403);
             exit;
         }
-        $url = $domain . ($_GET['uri'] ?? '');
-        if ($_GET['query'] ?? null) {
-            $url .= '?' . $_GET['query'];
-        }
         header('Content-Type: application/json');
+        $uri = $_GET['uri'] ?? '';
+        $query = $_GET['query'] ?? '';
+        // The request is sent with the e-shop's access token: the url must not leave the backend, nor its widget APIs.
+        $url = is_string($uri) && is_string($query)
+            ? ApiUrl::build($domain, $uri, $query, $allowedUriPrefixes)
+            : null;
+        if (null === $url) {
+            http_response_code(400);
+            echo json_encode([
+                'error' => 'Invalid uri or query.',
+                'httpCode' => 400,
+            ]);
+
+            return;
+        }
         try {
             $method = $_SERVER['REQUEST_METHOD'];
             $data = $method === 'GET' ? null : file_get_contents('php://input');
